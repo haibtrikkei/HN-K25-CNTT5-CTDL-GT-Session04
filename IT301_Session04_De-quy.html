@@ -1,0 +1,2107 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Bài giảng trên lớp IT-301 Session 04: tư duy đệ quy, đệ quy trên danh sách và chuỗi, call stack và lỗi thường gặp, chi phí của đệ quy và cách cải thiện." />
+    <title>IT-301 · Session 04 · Đệ quy</title>
+    <link rel="icon" href="https://qldt.rikkei.edu.vn/re-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <style>
+      :root {
+        --bg: #fffdfc;
+        --panel: #f7f4f3;
+        --panel-2: #fbe9e8;
+        --red: #be111c;
+        --red-dim: rgba(189, 21, 21, 0.14);
+        --amber: #a86500;
+        --green: #19704a;
+        --blue: #315b8a;
+        --ink: #171719;
+        --text: #202024;
+        --sub: #706b70;
+        --line: #e7dfde;
+        --white: #ffffff;
+        --shadow: 0 18px 50px rgba(35, 21, 20, 0.08);
+        --hover-shadow: 0 22px 54px rgba(73, 19, 18, 0.16);
+        --hover-ring: 0 0 0 3px rgba(189, 21, 21, 0.1);
+        --hover-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-snap-type: y mandatory;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, sans-serif;
+        overflow-x: hidden;
+      }
+      button,
+      a {
+        font: inherit;
+      }
+      ::selection {
+        background: var(--red);
+        color: #fff;
+      }
+      .display {
+        font-family: 'Space Grotesk', sans-serif;
+      }
+      .mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      #progress {
+        position: fixed;
+        inset: 0 auto auto 0;
+        width: 0;
+        height: 3px;
+        background: var(--red);
+        z-index: 100;
+      }
+      .brandmark {
+        position: fixed;
+        top: 21px;
+        left: 24px;
+        z-index: 90;
+        color: var(--sub);
+        font:
+          500 11px/1 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .brandmark span {
+        color: var(--red);
+      }
+      .counter {
+        position: fixed;
+        left: 24px;
+        bottom: 22px;
+        z-index: 90;
+        color: var(--sub);
+        font:
+          500 12px/1 'JetBrains Mono',
+          monospace;
+      }
+      .counter b {
+        color: var(--red);
+      }
+      .navdots {
+        position: fixed;
+        right: 21px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 90;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+      }
+      .navdots button {
+        width: 6px;
+        height: 6px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: var(--line);
+        cursor: pointer;
+        transition: 0.25s ease;
+      }
+      .navdots button:hover {
+        background: var(--red);
+        transform: scale(1.45);
+      }
+      .navdots button.active {
+        width: 9px;
+        height: 9px;
+        background: var(--red);
+        box-shadow: 0 0 0 4px var(--red-dim);
+      }
+      .navbtns {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 90;
+        display: flex;
+        gap: 8px;
+      }
+      .navbtns button {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.9);
+        cursor: pointer;
+        transition: 0.2s ease;
+      }
+      .navbtns button:hover {
+        color: var(--red);
+        border-color: var(--red);
+        transform: translateY(-2px);
+      }
+
+      .slide {
+        position: relative;
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 8vh 9vw;
+        border-bottom: 1px solid var(--line);
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        overflow: hidden;
+      }
+      .slide::after {
+        content: attr(data-chapter);
+        position: absolute;
+        right: 5vw;
+        bottom: 5vh;
+        color: rgba(23, 23, 25, 0.035);
+        font:
+          700 clamp(70px, 11vw, 170px)/0.8 'Space Grotesk',
+          sans-serif;
+        letter-spacing: -0.06em;
+        pointer-events: none;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+        color: var(--red);
+        font:
+          600 11px/1.4 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .eyebrow .dash {
+        width: 23px;
+        height: 1px;
+        background: var(--red);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Space Grotesk', sans-serif;
+      }
+      .slide-title {
+        max-width: 760px;
+        margin-bottom: 30px;
+        font-size: clamp(30px, 4vw, 54px);
+        line-height: 1.06;
+        letter-spacing: -0.035em;
+      }
+      .lead {
+        max-width: 760px;
+        color: var(--sub);
+        font-size: clamp(15px, 1.5vw, 19px);
+        line-height: 1.65;
+      }
+      .accent {
+        color: var(--red);
+      }
+      .content-grid {
+        display: grid;
+        grid-template-columns: 1.02fr 0.98fr;
+        align-items: center;
+        gap: clamp(34px, 5vw, 72px);
+        width: 100%;
+      }
+      .diagram-panel {
+        position: relative;
+        min-height: 350px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel);
+        transition: 0.35s ease;
+      }
+      .diagram-panel:hover {
+        border-color: rgba(189, 21, 21, 0.28);
+        box-shadow: var(--shadow);
+        transform: translateY(-3px);
+      }
+      .diagram-tag {
+        position: absolute;
+        top: 16px;
+        left: 19px;
+        color: var(--sub);
+        font:
+          500 10px/1 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .diagram-panel svg {
+        width: 100%;
+        height: 100%;
+        min-height: 280px;
+        overflow: visible;
+      }
+      .topic-list {
+        list-style: none;
+      }
+      .topic-list li {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        align-items: center;
+        gap: 15px;
+        padding: 14px 12px;
+        border-bottom: 1px solid var(--line);
+        border-radius: 9px;
+        transition: 0.25s ease;
+      }
+      .topic-list li:hover {
+        padding-left: 19px;
+        border-bottom-color: transparent;
+        background: var(--panel);
+      }
+      .topic-list .idx,
+      .topic-list .item-icon {
+        width: 42px;
+        height: 42px;
+        display: inline-grid;
+        place-items: center;
+        align-self: center;
+        flex-shrink: 0;
+        border: 1px solid rgba(192, 0, 0, 0.2);
+        border-radius: 50%;
+        color: var(--red);
+        background: var(--panel-2);
+        font:
+          700 14px/1 'JetBrains Mono',
+          monospace;
+        transition: 0.25s ease;
+      }
+      .topic-list li:hover .idx,
+      .topic-list li:hover .item-icon {
+        color: #fff;
+        border-color: var(--red);
+        background: var(--red);
+        transform: scale(1.06);
+      }
+      .topic-list .idx svg,
+      .topic-list .item-icon svg {
+        width: 21px;
+        height: 21px;
+        display: block;
+      }
+      .topic-list h3 {
+        margin-bottom: 4px;
+        font-size: 16px;
+        line-height: 1.3;
+      }
+      .topic-list p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.52;
+      }
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: 24px;
+      }
+      .chip {
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--sub);
+        background: #fff;
+        font:
+          500 11px/1.2 'JetBrains Mono',
+          monospace;
+        transition: 0.25s ease;
+      }
+      .chip:hover {
+        color: var(--red);
+        border-color: var(--red);
+        background: var(--panel-2);
+        transform: translateY(-2px);
+      }
+
+      #hero {
+        align-items: center;
+        justify-content: center;
+        padding-top: 5vh;
+        padding-bottom: 5vh;
+        text-align: center;
+      }
+      #hero::before {
+        content: '';
+        position: absolute;
+        width: min(620px, 72vw);
+        aspect-ratio: 1;
+        top: 59%;
+        left: 50%;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        opacity: 0.5;
+      }
+      .hero-kicker {
+        position: relative;
+      }
+      .hero-title {
+        position: relative;
+        width: 100%;
+        max-width: 1080px;
+        margin: 0 auto 16px;
+        font-size: clamp(42px, 6.3vw, 80px);
+        line-height: 1;
+        letter-spacing: -0.05em;
+      }
+      .hero-sub {
+        position: relative;
+        max-width: 700px;
+        margin: 0 auto 18px;
+        color: var(--sub);
+        font-size: 17px;
+        line-height: 1.55;
+      }
+      #hero-svg {
+        position: relative;
+        display: block;
+        width: min(820px, 90vw);
+        height: clamp(205px, 25vh, 250px);
+        margin: 0 auto;
+      }
+      .hero-meta {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        gap: 45px;
+        margin-top: 8px;
+        color: var(--sub);
+        font:
+          500 11px/1.4 'JetBrains Mono',
+          monospace;
+        text-transform: uppercase;
+      }
+      .hero-meta b {
+        display: block;
+        color: var(--ink);
+        font:
+          700 21px/1.2 'Space Grotesk',
+          sans-serif;
+      }
+
+      .agenda-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-top: 36px;
+      }
+      .agenda-card {
+        position: relative;
+        min-height: 220px;
+        padding: 24px 22px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        overflow: hidden;
+        transition: 0.3s ease;
+      }
+      .agenda-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--red);
+        box-shadow: var(--shadow);
+      }
+      .agenda-card .num {
+        color: var(--red);
+        font:
+          600 12px/1 'JetBrains Mono',
+          monospace;
+      }
+      .agenda-card h3 {
+        margin: 50px 0 8px;
+        font-size: 21px;
+        line-height: 1.18;
+      }
+      .agenda-card p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .agenda-card::after {
+        content: '';
+        position: absolute;
+        top: -32px;
+        right: -32px;
+        width: 95px;
+        height: 95px;
+        border: 18px solid var(--red-dim);
+        border-radius: 50%;
+      }
+
+      .quote {
+        margin-bottom: 28px;
+        font:
+          600 clamp(25px, 3vw, 40px)/1.22 'Space Grotesk',
+          sans-serif;
+        letter-spacing: -0.025em;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 13px;
+      }
+      .compare-card {
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: #fff;
+      }
+      .compare-card small {
+        display: block;
+        margin-bottom: 12px;
+        color: var(--sub);
+        font:
+          500 10px/1 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .compare-card strong {
+        display: block;
+        margin-bottom: 8px;
+        font:
+          600 18px/1.25 'Space Grotesk',
+          sans-serif;
+      }
+      .compare-card p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .compare-card.hot {
+        color: #fff;
+        border-color: var(--red);
+        background: var(--red);
+      }
+      .compare-card.hot small,
+      .compare-card.hot p {
+        color: rgba(255, 255, 255, 0.76);
+      }
+
+      .benefit-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+      .benefit {
+        min-height: 165px;
+        padding: 23px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        transition: 0.3s ease;
+      }
+      .benefit:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow);
+      }
+      .benefit .icon {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 25px;
+        border-radius: 9px;
+        color: var(--red);
+        background: var(--panel-2);
+        font:
+          600 14px/1 'JetBrains Mono',
+          monospace;
+      }
+      .benefit h3 {
+        margin-bottom: 7px;
+        font-size: 17px;
+      }
+      .benefit p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .risk-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 34px;
+      }
+      .risk {
+        position: relative;
+        min-height: 255px;
+        padding: 26px;
+        border-top: 3px solid var(--red);
+        background: var(--panel);
+      }
+      .risk .risk-no {
+        color: var(--red);
+        font:
+          600 12px/1 'JetBrains Mono',
+          monospace;
+      }
+      .risk h3 {
+        margin: 52px 0 10px;
+        font-size: 22px;
+        line-height: 1.15;
+      }
+      .risk p {
+        color: var(--sub);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .mitigation {
+        display: inline-block;
+        margin-top: 15px;
+        color: var(--green);
+        font:
+          600 11px/1.4 'JetBrains Mono',
+          monospace;
+      }
+
+      .route-formula {
+        display: grid;
+        grid-template-columns: repeat(7, auto);
+        align-items: center;
+        justify-content: center;
+        gap: 11px;
+        margin: 38px 0 24px;
+      }
+      .formula-box {
+        min-width: 150px;
+        padding: 26px 19px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        text-align: center;
+        background: #fff;
+      }
+      .formula-box b {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--red);
+        font:
+          600 18px/1 'Space Grotesk',
+          sans-serif;
+      }
+      .formula-box span {
+        color: var(--sub);
+        font-size: 12px;
+      }
+      .operator {
+        color: var(--red);
+        font:
+          500 25px/1 'JetBrains Mono',
+          monospace;
+      }
+
+      .code-layout {
+        display: grid;
+        grid-template-columns: 0.94fr 1.06fr;
+        align-items: center;
+        gap: clamp(32px, 5vw, 70px);
+      }
+      .code-window {
+        border-radius: 15px;
+        background: var(--ink);
+        box-shadow: 0 24px 55px rgba(23, 23, 25, 0.15);
+        overflow: hidden;
+      }
+      .code-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 17px;
+        border-bottom: 1px solid #323238;
+        color: #aaa8ad;
+        font:
+          500 10px/1 'JetBrains Mono',
+          monospace;
+      }
+      .code-dots {
+        display: flex;
+        gap: 6px;
+      }
+      .code-dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #45454b;
+      }
+      pre {
+        padding: 21px 23px 24px;
+        color: #eeeef0;
+        font:
+          500 clamp(11px, 1.1vw, 14px)/1.7 'JetBrains Mono',
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      pre.java-code {
+        tab-size: 4;
+        white-space: pre;
+        overflow-x: auto;
+        overflow-wrap: normal;
+      }
+      .c-key {
+        color: #ff8c8c;
+      }
+      .c-val {
+        color: #a9d6b9;
+      }
+      .c-note {
+        color: #8d8d95;
+      }
+      .callout {
+        margin-top: 20px;
+        padding: 16px 18px;
+        border-left: 3px solid var(--red);
+        color: var(--sub);
+        background: var(--panel);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .callout b {
+        color: var(--text);
+      }
+
+      .pipeline {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+        align-items: center;
+        gap: 12px;
+        margin-top: 40px;
+      }
+      .pipe-step {
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: #fff;
+      }
+      .pipe-step.core {
+        color: #fff;
+        border-color: var(--red);
+        background: var(--red);
+      }
+      .pipe-step .step {
+        color: var(--red);
+        font:
+          600 11px/1 'JetBrains Mono',
+          monospace;
+      }
+      .pipe-step.core .step {
+        color: rgba(255, 255, 255, 0.7);
+      }
+      .pipe-step h3 {
+        font-size: 18px;
+      }
+      .pipe-step p {
+        color: var(--sub);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .pipe-step.core p {
+        color: rgba(255, 255, 255, 0.75);
+      }
+      .arrow {
+        color: var(--red);
+        font:
+          500 23px/1 'JetBrains Mono',
+          monospace;
+      }
+
+      .filter-stack {
+        max-width: 940px;
+        margin-top: 32px;
+      }
+      .filter-row {
+        display: grid;
+        grid-template-columns: 190px 1fr 105px;
+        align-items: center;
+        gap: 22px;
+        padding: 17px 20px;
+        border-bottom: 1px solid var(--line);
+        transition: 0.25s ease;
+      }
+      .filter-row:hover {
+        padding-left: 28px;
+        border-radius: 10px;
+        border-bottom-color: transparent;
+        background: var(--panel);
+      }
+      .filter-row b {
+        font:
+          600 14px/1.3 'JetBrains Mono',
+          monospace;
+      }
+      .filter-row p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .phase {
+        justify-self: end;
+        padding: 5px 8px;
+        border-radius: 5px;
+        color: var(--red);
+        background: var(--panel-2);
+        font:
+          600 10px/1 'JetBrains Mono',
+          monospace;
+        text-transform: uppercase;
+      }
+
+      .dynamic-layout {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        align-items: center;
+        gap: 60px;
+      }
+      .dynamic-list {
+        display: grid;
+        gap: 12px;
+        margin-top: 27px;
+      }
+      .dynamic-item {
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        gap: 13px;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .dynamic-item .check {
+        width: 25px;
+        height: 25px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: #fff;
+        background: var(--green);
+        font-size: 12px;
+      }
+      .dynamic-item h3 {
+        margin-bottom: 4px;
+        font-size: 16px;
+      }
+      .dynamic-item p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin: 36px 0;
+      }
+      .summary-card {
+        padding: 25px 20px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: #fff;
+      }
+      .summary-card .s-num {
+        margin-bottom: 38px;
+        color: var(--red);
+        font:
+          600 12px/1 'JetBrains Mono',
+          monospace;
+      }
+      .summary-card h3 {
+        margin-bottom: 8px;
+        font-size: 18px;
+      }
+      .summary-card p {
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      #outro {
+        align-items: center;
+        text-align: center;
+      }
+      .outro-mark {
+        width: 72px;
+        height: 72px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 25px;
+        border-radius: 20px;
+        color: #fff;
+        background: var(--red);
+        font:
+          700 26px/1 'JetBrains Mono',
+          monospace;
+        transform: rotate(-4deg);
+      }
+      .outro-title {
+        max-width: 900px;
+        margin-bottom: 18px;
+        font-size: clamp(38px, 5.5vw, 74px);
+        line-height: 1;
+        letter-spacing: -0.05em;
+      }
+      .source-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 30px;
+      }
+      .source-links a {
+        color: var(--sub);
+        font:
+          500 11px/1.4 'JetBrains Mono',
+          monospace;
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .source-links a:hover {
+        color: var(--red);
+        border-color: var(--red);
+      }
+      .hint {
+        position: absolute;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        color: var(--sub);
+        font:
+          500 10px/1 'JetBrains Mono',
+          monospace;
+        letter-spacing: 0.08em;
+      }
+
+      /* Hover system: đủ rõ khi trình chiếu, không làm xô lệch bố cục. */
+      .agenda-card,
+      .compare-card,
+      .benefit,
+      .risk,
+      .formula-box,
+      .code-window,
+      .callout,
+      .pipe-step,
+      .filter-row,
+      .dynamic-item,
+      .summary-card {
+        transition:
+          transform 0.32s var(--hover-ease),
+          border-color 0.25s ease,
+          background-color 0.25s ease,
+          box-shadow 0.32s var(--hover-ease);
+      }
+      .agenda-card h3,
+      .compare-card strong,
+      .benefit h3,
+      .risk h3,
+      .formula-box b,
+      .pipe-step h3,
+      .filter-row b,
+      .dynamic-item h3,
+      .summary-card h3,
+      .diagram-tag,
+      .benefit .icon,
+      .phase {
+        transition:
+          color 0.25s ease,
+          background-color 0.25s ease,
+          border-color 0.25s ease,
+          transform 0.32s var(--hover-ease),
+          box-shadow 0.25s ease;
+      }
+      .agenda-card::after,
+      .dynamic-item .check,
+      .code-head,
+      .code-dots i,
+      .source-links a {
+        transition: all 0.28s var(--hover-ease);
+      }
+      .compare-card,
+      .risk,
+      .formula-box,
+      .pipe-step,
+      .dynamic-item,
+      .summary-card,
+      .code-window,
+      .callout {
+        cursor: default;
+      }
+      .dynamic-item {
+        padding-right: 12px;
+        padding-left: 12px;
+        border-radius: 11px;
+      }
+      .diagram-panel svg g {
+        cursor: pointer;
+      }
+      .diagram-panel svg g rect,
+      .diagram-panel svg g circle,
+      .diagram-panel svg g path,
+      .diagram-panel svg g text {
+        transition:
+          filter 0.25s ease,
+          stroke-width 0.25s ease,
+          opacity 0.25s ease;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .navdots button:hover {
+          box-shadow: 0 0 0 5px var(--red-dim);
+          transform: scale(1.7);
+        }
+        .navbtns button:hover {
+          color: #fff;
+          border-color: var(--red);
+          background: var(--red);
+          box-shadow: 0 9px 22px rgba(189, 21, 21, 0.24);
+          transform: translateY(-4px) scale(1.06);
+        }
+
+        .topic-list li:hover {
+          padding-left: 12px;
+          border-bottom-color: rgba(189, 21, 21, 0.18);
+          background: linear-gradient(90deg, var(--panel-2), rgba(255, 255, 255, 0.72));
+          box-shadow: 0 10px 28px rgba(73, 19, 18, 0.1);
+          transform: translateX(8px) scale(1.01);
+        }
+        .topic-list li:hover h3 {
+          color: var(--red);
+        }
+        .topic-list li:hover .idx,
+        .topic-list li:hover .item-icon {
+          box-shadow: 0 8px 18px rgba(189, 21, 21, 0.24);
+          transform: scale(1.12) rotate(-4deg);
+        }
+
+        .diagram-panel:hover {
+          border-color: rgba(189, 21, 21, 0.48);
+          background: linear-gradient(
+            145deg,
+            #fff 0%,
+            var(--panel) 58%,
+            var(--panel-2) 145%
+          );
+          box-shadow: var(--hover-shadow), var(--hover-ring);
+          transform: translateY(-6px) scale(1.01);
+        }
+        .diagram-panel:hover .diagram-tag {
+          padding: 6px 9px;
+          border-radius: 999px;
+          color: #fff;
+          background: var(--red);
+          box-shadow: 0 7px 16px rgba(189, 21, 21, 0.2);
+          transform: translate(-4px, -4px);
+        }
+        .diagram-panel svg g:hover rect,
+        .diagram-panel svg g:hover circle,
+        .diagram-panel svg g:hover path {
+          filter: drop-shadow(0 5px 7px rgba(189, 21, 21, 0.24));
+          stroke-width: 2.2;
+        }
+        .diagram-panel svg g:hover text {
+          filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.9));
+        }
+
+        .agenda-card:hover,
+        .benefit:hover,
+        .risk:hover,
+        .formula-box:hover,
+        .pipe-step:hover,
+        .summary-card:hover {
+          border-color: rgba(189, 21, 21, 0.55);
+          background: linear-gradient(145deg, #fff 42%, var(--panel-2) 145%);
+          box-shadow: var(--hover-shadow), var(--hover-ring);
+          transform: translateY(-8px) scale(1.018);
+        }
+        .agenda-card:hover h3,
+        .benefit:hover h3,
+        .risk:hover h3,
+        .formula-box:hover b,
+        .pipe-step:hover h3,
+        .summary-card:hover h3 {
+          color: var(--red);
+        }
+        .pipe-step.core:hover {
+          color: #fff;
+          border-color: #910e0e;
+          background: #a91010;
+          box-shadow:
+            0 22px 54px rgba(104, 8, 8, 0.24),
+            0 0 0 3px rgba(189, 21, 21, 0.13);
+        }
+        .pipe-step.core:hover h3 {
+          color: #fff;
+        }
+        .agenda-card:hover::after {
+          border-color: rgba(189, 21, 21, 0.25);
+          transform: scale(1.18);
+        }
+        .benefit:hover .icon {
+          color: #fff;
+          background: var(--red);
+          box-shadow: 0 10px 22px rgba(189, 21, 21, 0.25);
+          transform: scale(1.16) rotate(-6deg);
+        }
+        .risk:hover .risk-no,
+        .summary-card:hover .s-num {
+          color: var(--red);
+          text-shadow: 0 0 18px rgba(189, 21, 21, 0.35);
+        }
+        .compare-card:hover {
+          border-color: rgba(189, 21, 21, 0.55);
+          background: var(--panel-2);
+          box-shadow: var(--hover-shadow), var(--hover-ring);
+          transform: translateY(-6px) scale(1.015);
+        }
+        .compare-card:hover strong {
+          color: var(--red);
+        }
+        .compare-card.hot:hover {
+          color: #fff;
+          border-color: #910e0e;
+          background: #a91010;
+        }
+        .compare-card.hot:hover strong {
+          color: #fff;
+        }
+
+        .code-window:hover {
+          box-shadow:
+            0 28px 64px rgba(23, 23, 25, 0.24),
+            0 0 0 3px rgba(189, 21, 21, 0.13);
+          transform: translateY(-6px) scale(1.008);
+        }
+        .code-window:hover .code-head {
+          color: #fff;
+          background: #222225;
+        }
+        .code-window:hover .code-dots i:nth-child(1) {
+          background: #ff625c;
+        }
+        .code-window:hover .code-dots i:nth-child(2) {
+          background: #ffbd44;
+        }
+        .code-window:hover .code-dots i:nth-child(3) {
+          background: #00ca4e;
+        }
+        .callout:hover {
+          color: var(--text);
+          background: var(--panel-2);
+          box-shadow: 0 10px 26px rgba(73, 19, 18, 0.1);
+          transform: translateX(7px);
+        }
+        .filter-row:hover,
+        .dynamic-item:hover {
+          padding-left: 20px;
+          border-bottom-color: rgba(189, 21, 21, 0.18);
+          background: linear-gradient(90deg, var(--panel-2), rgba(255, 255, 255, 0.72));
+          box-shadow: 0 10px 26px rgba(73, 19, 18, 0.09);
+          transform: translateX(7px);
+        }
+        .filter-row:hover b,
+        .dynamic-item:hover h3 {
+          color: var(--red);
+        }
+        .filter-row:hover .phase {
+          color: #fff;
+          background: var(--red);
+          box-shadow: 0 7px 16px rgba(189, 21, 21, 0.2);
+          transform: scale(1.08);
+        }
+        .dynamic-item:hover .check {
+          box-shadow: 0 0 0 5px rgba(25, 112, 74, 0.14);
+          transform: scale(1.12);
+        }
+        .chip:hover {
+          color: #fff;
+          border-color: var(--red);
+          background: var(--red);
+          box-shadow: 0 8px 18px rgba(189, 21, 21, 0.2);
+          transform: translateY(-4px) scale(1.05);
+        }
+        .source-links a:hover {
+          color: var(--red);
+          border-color: var(--red);
+          text-shadow: 0 0 16px rgba(189, 21, 21, 0.2);
+        }
+      }
+
+      @media (max-width: 980px) {
+        .content-grid,
+        .code-layout,
+        .dynamic-layout {
+          grid-template-columns: 1fr;
+          gap: 28px;
+        }
+        .diagram-panel {
+          min-height: 285px;
+        }
+        .agenda-grid,
+        .summary-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .route-formula {
+          grid-template-columns: 1fr;
+        }
+        .operator {
+          transform: rotate(90deg);
+          justify-self: center;
+        }
+        .pipeline {
+          grid-template-columns: 1fr;
+        }
+        .pipeline .arrow {
+          transform: rotate(90deg);
+          justify-self: center;
+        }
+        .slide {
+          height: auto;
+          min-height: 100vh;
+          padding: 10vh 8vw;
+        }
+        html {
+          scroll-snap-type: none;
+        }
+      }
+      @media (max-width: 620px) {
+        .brandmark,
+        .counter,
+        .navdots,
+        .navbtns {
+          display: none;
+        }
+        .agenda-grid,
+        .benefit-grid,
+        .risk-grid,
+        .compare,
+        .summary-grid {
+          grid-template-columns: 1fr;
+        }
+        .filter-row {
+          grid-template-columns: 1fr;
+          gap: 7px;
+        }
+        .phase {
+          justify-self: start;
+        }
+        .hero-meta {
+          gap: 20px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <style>
+      /* ===== Bổ sung cho IT-301 Session 01 (giữ hệ thiết kế của mẫu) ===== */
+      :root {
+        --red: #be111c;
+        --red-dim: rgba(190, 17, 28, 0.14);
+      }
+      .brandmark {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        top: 16px;
+      }
+      .brandmark img {
+        height: 26px;
+        width: auto;
+        display: block;
+      }
+      .brandmark .sep {
+        width: 1px;
+        height: 16px;
+        background: var(--line);
+      }
+      .topic-list h3 { font-size: 17px; }
+      .topic-list p, .compare-card p, .benefit p, .risk p, .agenda-card p, .summary-card p, .filter-row p, .pipe-step p { font-size: 14px; }
+      .lead { font-size: clamp(16px, 1.45vw, 19px); }
+      .callout { font-size: 14px; }
+      .kw {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.92em;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: var(--panel-2);
+        color: var(--red);
+      }
+      .big-num {
+        display: block;
+        margin: 6px 0 4px;
+        font: 700 clamp(28px, 3.2vw, 44px)/1 'Space Grotesk', sans-serif;
+        letter-spacing: -0.03em;
+      }
+      .compare-card.hot .big-num { color: #fff; }
+      .compare-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 30px;
+      }
+      .compare-3 .compare-card { min-height: 190px; }
+      .rule-row {
+        display: grid;
+        grid-template-columns: 220px 60px 1fr;
+        align-items: center;
+        gap: 18px;
+        padding: 11px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .rule-row .expr {
+        font: 600 20px/1.2 'JetBrains Mono', monospace;
+      }
+      .rule-row .expr s { color: var(--sub); opacity: 0.7; }
+      .rule-row .to { color: var(--red); font: 500 22px/1 'JetBrains Mono', monospace; }
+      .rule-row .res { font: 700 20px/1.2 'JetBrains Mono', monospace; color: var(--red); }
+      .rule-row .why { display: block; margin-top: 4px; color: var(--sub); font: 400 13px/1.45 Inter, sans-serif; }
+      .formula-box b.mono-b { font-family: 'JetBrains Mono', monospace; font-size: 17px; }
+      .route-formula.five { grid-template-columns: repeat(7, auto); }
+      .mini-table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; }
+      .mini-table th { text-align: left; padding: 10px 12px; color: var(--sub); font: 600 11px/1.3 'JetBrains Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+      .mini-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); font-family: 'JetBrains Mono', monospace; }
+      .mini-table td.up { color: var(--red); font-weight: 700; }
+      .mini-table td.ok { color: var(--green); font-weight: 700; }
+      .diagram-panel { min-height: 330px; }
+      @media (max-width: 980px) {
+        .compare-3 { grid-template-columns: 1fr; }
+        .rule-row { grid-template-columns: 1fr; gap: 6px; }
+      }
+      .def {
+        margin-top: 18px;
+        padding: 16px 20px;
+        border-left: 3px solid var(--red);
+        border-radius: 0 12px 12px 0;
+        background: var(--panel);
+      }
+      .def .lbl {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--red);
+        font: 600 11px/1 'JetBrains Mono', monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .def p { margin: 0; color: var(--ink); font-size: clamp(15px, 1.3vw, 17px); line-height: 1.55; }
+      .def p + p { margin-top: 6px; }
+      .part-tag {
+        display: inline-block;
+        margin-left: 8px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--panel-2);
+        color: var(--red);
+        font: 600 10px/1.6 'JetBrains Mono', monospace;
+        letter-spacing: 0.08em;
+      }
+      .mini-table td.txt { font-family: Inter, sans-serif; }
+      .mini-table.tight td { padding: 9px 12px; }
+      .pipeline .pipe-step { min-height: 170px; }
+      .pipeline .pipe-step code { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+      .two-code { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 26px; }
+      .two-code .code-window pre { font-size: 12.5px; }
+      .count-note { display: block; margin-top: 10px; font: 600 13px/1.4 'JetBrains Mono', monospace; color: var(--red); }
+      .count-note.ok { color: var(--green); }
+      @media (max-width: 980px) { .two-code { grid-template-columns: 1fr; } }
+      .ex-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--red);
+        color: #fff;
+        font: 600 10.5px/1.4 'JetBrains Mono', monospace;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .ex-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+      .def.ex { background: var(--panel-2); }
+      .def.ex .lbl::before { content: '● '; }
+      .ex-tag { align-self: flex-start; width: fit-content; }
+    </style>
+  </head>
+  <body>
+    <div id="progress"></div>
+    <div class="brandmark">
+      <img src="https://qldt.rikkei.edu.vn/re-logo.png" alt="Rikkei Education" />
+      <span class="sep"></span>
+      <span>IT-301 CTDL &amp; GT <span>·</span> Session 04</span>
+    </div>
+    <div class="navdots" id="navdots" aria-label="Điều hướng slide"></div>
+    <div class="counter"><b id="curNum">01</b> / <span id="totalNum">27</span></div>
+    <div class="navbtns">
+      <button id="prevBtn" type="button" aria-label="Slide trước">&#8593;</button>
+      <button id="nextBtn" type="button" aria-label="Slide tiếp theo">&#8595;</button>
+    </div>
+
+    <main class="deck" id="deck">
+      <!-- ===== MỞ ĐẦU ===== -->
+      <section class="slide" id="hero" data-title="Mở đầu" data-chapter="S04">
+        <div class="eyebrow hero-kicker"><span class="dash"></span>Session 04 · Bài giảng trên lớp</div>
+        <h1 class="hero-title display">Đệ quy: <span class="accent">gọi lại chính mình</span></h1>
+        <p class="hero-sub">Giỏ hàng có 3 món thì cộng tay được. Giỏ có 2.000 món, một hàm đệ quy cộng tiền sẽ ra sao? Và vì sao cùng một con số, cách đệ quy mất 10 ms còn vòng lặp chỉ mất 0,001 ms?</p>
+        <svg id="hero-svg" viewBox="0 0 760 250" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bài toán lớn tách thành các bài toán nhỏ hơn cùng dạng"></svg>
+        <div class="hero-meta">
+          <div><b>04</b>phần kiến thức</div>
+          <div><b>27</b>slide</div>
+          <div><b>01</b>ví dụ xuyên suốt</div>
+        </div>
+        <div class="hint">↓ CUỘN HOẶC DÙNG PHÍM MŨI TÊN</div>
+      </section>
+
+      <section class="slide" data-title="Bản đồ kiến thức" data-chapter="00">
+        <div class="eyebrow"><span class="dash"></span>Bản đồ kiến thức</div>
+        <h2 class="slide-title display">Từ cách nghĩ đệ quy đến <span class="accent">cái giá phải trả</span></h2>
+        <div class="pipeline">
+          <article class="pipe-step"><span class="step">PHẦN I</span><h3>Tư duy đệ quy</h3><p>Trường hợp cơ sở, bước đệ quy, tin lời gọi nhỏ hơn.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step"><span class="step">PHẦN II</span><h3>Danh sách và chuỗi</h3><p>Tách phần tử đầu và phần còn lại.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step core"><span class="step">PHẦN III</span><h3>Call stack và lỗi</h3><p>Mỗi lời gọi một khung, giới hạn độ sâu, ba lỗi kinh điển.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step"><span class="step">PHẦN IV</span><h3>Chi phí và cải thiện</h3><p>Cây lời gọi, lru_cache, viết lại bằng vòng lặp.</p></article>
+        </div>
+        <div class="callout" style="max-width: 1000px">Câu hỏi trung tâm của cả buổi: <b>khi nào một bài toán giải được bằng chính nó trên dữ liệu nhỏ hơn, và cách đó tốn bao nhiêu thời gian, bao nhiêu bộ nhớ?</b></div>
+      </section>
+
+      <section class="slide" data-title="Ví dụ xuyên suốt" data-chapter="00">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Ví dụ thực tiễn xuyên suốt buổi học</div>
+            <h2 class="slide-title display">Cửa hàng trực tuyến: <span class="accent">giỏ hàng, mã đơn, kệ hàng</span></h2>
+            <p class="lead">Mọi khái niệm trong buổi được áp dụng lên dữ liệu của một cửa hàng trực tuyến.</p>
+            <table class="mini-table tight">
+              <thead><tr><th>Dữ liệu</th><th>Giá trị mẫu</th></tr></thead>
+              <tbody>
+                <tr><td>prices</td><td>[120, 300, 450] <span class="txt" style="font-family: Inter">(nghìn đồng)</span></td></tr>
+                <tr><td>cart</td><td>["SP1001", "SP1002", "SP1003"]</td></tr>
+                <tr><td>order_code</td><td>"DH2026"</td></tr>
+                <tr><td>voucher</td><td>"ABBA", "SALE50"</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="topic-list">
+            <li><span class="idx">A</span><div><h3>total_orders · shelf_arrangements</h3><p>Tổng đơn tích lũy sau n tuần; số cách xếp n sản phẩm lên kệ.</p></div></li>
+            <li><span class="idx">B</span><div><h3>cart_total · count_items</h3><p>Tổng tiền và số món trong giỏ hàng.</p></div></li>
+            <li><span class="idx">C</span><div><h3>reverse_code · is_symmetric</h3><p>Đảo mã đơn; kiểm tra mã voucher đối xứng.</p></div></li>
+            <li><span class="idx">D</span><div><h3>ways</h3><p>Số cách xếp thùng 1 ô và 2 ô kín một kệ dài n ô.</p></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ===== PHẦN 01 · TƯ DUY ĐỆ QUY ===== -->
+      <section class="slide" data-title="Đệ quy là gì" data-chapter="01">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần I · Tư duy đệ quy</div>
+            <h2 class="slide-title display">Đệ quy là gì</h2>
+            <div class="def"><span class="lbl">Định nghĩa</span><p><b>Hàm đệ quy</b> là hàm giải một bài toán bằng cách gọi lại chính nó trên một bài toán <b>nhỏ hơn cùng dạng</b>, cho đến khi gặp bài toán đủ nhỏ để trả lời ngay.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · total_orders</span><p>Tuần thứ k cửa hàng nhận thêm k đơn. Tổng đơn sau 4 tuần = 4 + tổng đơn sau 3 tuần. Tổng sau 3 tuần lại = 3 + tổng sau 2 tuần, cứ thế đến tuần 0 có 0 đơn.</p></div>
+          </div>
+          <div class="diagram-panel"><span class="diagram-tag">Ví dụ thực tiễn · total_orders(4)</span><svg class="diagram" data-diagram="chain" viewBox="0 0 420 300"></svg></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Hai thành phần" data-chapter="01">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần I · Cấu trúc hàm đệ quy</div>
+            <h2 class="slide-title display">Hai thành phần <span class="accent">bắt buộc</span></h2>
+            <div class="def"><span class="lbl">Trường hợp cơ sở</span><p>Bài toán đủ nhỏ để trả lời ngay, không gọi đệ quy. Thiếu nó, hàm gọi mãi không dừng.</p></div>
+            <div class="def"><span class="lbl">Bước đệ quy</span><p>Gọi lại hàm với đầu vào <b>nhỏ hơn</b>, rồi ghép kết quả nhỏ thành kết quả lớn. Mỗi lần gọi phải tiến gần trường hợp cơ sở.</p></div>
+          </div>
+          <div>
+            <div class="code-window">
+              <div class="code-head"><span>Ví dụ thực tiễn · total_orders.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+              <pre><span class="c-key">def</span> total_orders(n):
+    <span class="c-key">if</span> n == 0:                       <span class="c-note"># trường hợp cơ sở</span>
+        <span class="c-key">return</span> 0
+    <span class="c-key">return</span> n + total_orders(n - 1)   <span class="c-note"># bước đệ quy</span>
+
+print(total_orders(4))    <span class="c-note"># 10</span>
+print(total_orders(10))   <span class="c-note"># 55</span></pre>
+            </div>
+            <span class="count-note ok">n giảm 1 sau mỗi lời gọi, chắc chắn chạm n == 0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Tin lời gọi nhỏ hơn" data-chapter="01">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần I · Nguyên tắc suy nghĩ</div>
+            <h2 class="slide-title display">Tin rằng lời gọi nhỏ hơn <span class="accent">đã trả về đúng</span></h2>
+            <div class="def"><span class="lbl">Nguyên tắc</span><p>Khi viết bước đệ quy, không lần theo từng lời gọi. Giả sử lời gọi cho đầu vào nhỏ hơn đã cho kết quả đúng, chỉ hỏi: <b>có kết quả đó rồi thì ghép thế nào ra kết quả lớn?</b></p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · shelf_arrangements</span><p>Xếp n sản phẩm lên kệ: chọn sản phẩm cho vị trí đầu có n cách, n − 1 sản phẩm còn lại xếp được shelf_arrangements(n − 1) cách. Vậy kết quả là n × shelf_arrangements(n − 1).</p></div>
+          </div>
+          <div>
+            <div class="code-window">
+              <div class="code-head"><span>Ví dụ thực tiễn · shelf_arrangements.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+              <pre><span class="c-key">def</span> shelf_arrangements(n):
+    <span class="c-key">if</span> n &lt;= 1:
+        <span class="c-key">return</span> 1
+    <span class="c-key">return</span> n * shelf_arrangements(n - 1)</pre>
+            </div>
+            <table class="mini-table">
+              <thead><tr><th>n</th><th>shelf_arrangements(n)</th></tr></thead>
+              <tbody><tr><td>1</td><td>1</td></tr><tr><td>3</td><td>6</td></tr><tr><td>5</td><td>120</td></tr><tr><td>10</td><td class="up">3.628.800</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Quy trình viết" data-chapter="01">
+        <div class="eyebrow"><span class="dash"></span>Phần I · Quy trình</div>
+        <h2 class="slide-title display">Bốn bước viết <span class="accent">một hàm đệ quy</span></h2>
+        <div style="margin-top: 18px"><span class="ex-tag">Ví dụ thực tiễn · shelf_arrangements</span></div>
+        <div class="pipeline" style="margin-top: 12px">
+          <article class="pipe-step"><span class="step">BƯỚC 1</span><h3>Tìm trường hợp nhỏ nhất</h3><p>0 hoặc 1 sản phẩm: chỉ có 1 cách xếp.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step"><span class="step">BƯỚC 2</span><h3>Giả sử đã có lời giải nhỏ hơn</h3><p>shelf_arrangements(n − 1) đã đúng.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step"><span class="step">BƯỚC 3</span><h3>Ghép thành lời giải lớn</h3><p>Nhân thêm n cách chọn vị trí đầu.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step core"><span class="step">BƯỚC 4</span><h3>Kiểm tra có tiến về cơ sở</h3><p>n giảm 1 mỗi lần, luôn chạm n ≤ 1.</p></article>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Lỗi phần I" data-chapter="01">
+        <div class="eyebrow"><span class="dash"></span>Phần I · Lỗi thường gặp</div>
+        <h2 class="slide-title display">Hàm vẫn chạy, nhưng <span class="accent">kết quả sai</span></h2>
+        <div class="risk-grid">
+          <article class="risk"><span class="risk-no">LỖI 01</span><h3>Cơ sở trả về sai giá trị</h3><p>total_orders viết <span class="kw">if n == 0: return 1</span>. Gọi total_orders(4) ra 11 thay vì 10: số 1 thừa bị cộng vào mọi kết quả.</p><span class="mitigation">→ tự hỏi: n = 0 thì đáp án thật là bao nhiêu?</span></article>
+          <article class="risk"><span class="risk-no">LỖI 02</span><h3>Quên ghép phần của mình</h3><p><span class="kw">return total_orders(n - 1)</span> bỏ mất "n +". Mọi lời gọi chỉ chuyền tiếp số 0 từ cơ sở, total_orders(4) ra 0.</p><span class="mitigation">→ bước 3: ghép kết quả nhỏ với phần hiện tại</span></article>
+          <article class="risk"><span class="risk-no">LỖI 03</span><h3>Cố lần theo mọi lời gọi trong đầu</h3><p>Với shelf_arrangements(10) phải nhớ 10 tầng lời gọi cùng lúc, dễ rối và bỏ cuộc giữa chừng.</p><span class="mitigation">→ chỉ kiểm tra cơ sở và một bước ghép</span></article>
+        </div>
+      </section>
+
+      <!-- ===== PHẦN 02 · DANH SÁCH VÀ CHUỖI ===== -->
+      <section class="slide" data-title="Đầu và phần còn lại" data-chapter="02">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần II · Đệ quy trên danh sách</div>
+            <h2 class="slide-title display">Tách <span class="accent">phần tử đầu</span> và <span class="accent">phần còn lại</span></h2>
+            <div class="def"><span class="lbl">Mẫu chung</span><p>Danh sách (hoặc chuỗi) = phần tử đầu <span class="kw">x[0]</span> + phần còn lại <span class="kw">x[1:]</span>. Phần còn lại là danh sách ngắn hơn 1 phần tử, cùng dạng với bài toán ban đầu.</p></div>
+            <div class="def"><span class="lbl">Trường hợp cơ sở</span><p>Danh sách rỗng <span class="kw">[]</span> hoặc chuỗi rỗng <span class="kw">""</span>: kết quả biết ngay.</p></div>
+          </div>
+          <div class="diagram-panel"><span class="diagram-tag">Ví dụ thực tiễn · prices = [120, 300, 450]</span><svg class="diagram" data-diagram="headrest" viewBox="0 0 420 300"></svg></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Giỏ hàng" data-chapter="02">
+        <div class="eyebrow"><span class="dash"></span>Phần II · Ví dụ thực tiễn</div>
+        <h2 class="slide-title display">Cùng một mẫu, <span class="accent">hai câu hỏi về giỏ hàng</span></h2>
+        <div class="two-code">
+          <div>
+            <div class="code-window">
+              <div class="code-head"><span>Ví dụ thực tiễn · cart_total.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+              <pre><span class="c-key">def</span> cart_total(prices):
+    <span class="c-key">if</span> <span class="c-key">not</span> prices:                <span class="c-note"># giỏ rỗng</span>
+        <span class="c-key">return</span> 0
+    <span class="c-key">return</span> prices[0] + cart_total(prices[1:])
+
+print(cart_total([120, 300, 450]))   <span class="c-note"># 870</span></pre>
+            </div>
+            <span class="count-note ok">đầu + tổng phần còn lại</span>
+          </div>
+          <div>
+            <div class="code-window">
+              <div class="code-head"><span>Ví dụ thực tiễn · count_items.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+              <pre><span class="c-key">def</span> count_items(cart):
+    <span class="c-key">if</span> cart == []:
+        <span class="c-key">return</span> 0
+    <span class="c-key">return</span> 1 + count_items(cart[1:])
+
+print(count_items([<span class="c-val">"SP1001"</span>, <span class="c-val">"SP1002"</span>, <span class="c-val">"SP1003"</span>]))  <span class="c-note"># 3</span></pre>
+            </div>
+            <span class="count-note ok">1 (phần tử đầu) + số phần tử còn lại</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Đảo mã đơn" data-chapter="02">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần II · Đệ quy trên chuỗi</div>
+            <h2 class="slide-title display">Đảo chuỗi: <span class="accent">đảo phần còn lại, đặt ký tự đầu ra cuối</span></h2>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · reverse_code("DH2026")</span><p>Đảo "H2026" được "6202H", rồi nối "D" vào cuối được "6202HD". Chuỗi một ký tự đảo vẫn là chính nó.</p></div>
+            <table class="mini-table tight">
+              <thead><tr><th>Lời gọi</th><th>Trả về</th></tr></thead>
+              <tbody><tr><td>reverse_code("6")</td><td>"6"</td></tr><tr><td>reverse_code("26")</td><td>"62"</td></tr><tr><td>reverse_code("026")</td><td>"620"</td></tr><tr><td>reverse_code("DH2026")</td><td class="ok">"6202HD"</td></tr></tbody>
+            </table>
+          </div>
+          <div class="code-window">
+            <div class="code-head"><span>Ví dụ thực tiễn · reverse_code.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+            <pre><span class="c-key">def</span> reverse_code(code):
+    <span class="c-key">if</span> len(code) &lt;= 1:
+        <span class="c-key">return</span> code
+    <span class="c-key">return</span> reverse_code(code[1:]) + code[0]
+
+print(reverse_code(<span class="c-val">"DH2026"</span>))   <span class="c-note"># 6202HD</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Chuỗi đối xứng" data-chapter="02">
+        <div class="eyebrow"><span class="dash"></span>Phần II · Chuỗi đối xứng (palindrome)</div>
+        <h2 class="slide-title display">Hai đầu giống nhau thì <span class="accent">bóc hai đầu, xét phần giữa</span></h2>
+        <div class="def" style="max-width: 1000px"><span class="lbl">Quy tắc</span><p>≤ 1 ký tự: đối xứng. Đầu khác cuối: không đối xứng. Còn lại: xét phần giữa <span class="kw">code[1:-1]</span>.</p></div>
+        <div style="max-width: 1000px; margin-top: 18px"><span class="ex-tag">Ví dụ thực tiễn · is_symmetric</span></div>
+        <div class="filter-stack" style="max-width: 1000px; margin-top: 4px">
+          <div class="rule-row"><span class="expr">"ABBA"</span><span class="to">→</span><div><span class="res">xét "BB"</span><span class="why">A = A, bóc hai đầu.</span></div></div>
+          <div class="rule-row"><span class="expr">"BB" → ""</span><span class="to">→</span><div><span class="res">True</span><span class="why">B = B, bóc hai đầu còn chuỗi rỗng: trường hợp cơ sở, voucher "ABBA" đối xứng.</span></div></div>
+          <div class="rule-row"><span class="expr">"SALE50"</span><span class="to">→</span><div><span class="res">False</span><span class="why">S khác 0: dừng ngay, không cần xét phần giữa.</span></div></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Bảng mẫu" data-chapter="02">
+        <div class="eyebrow"><span class="dash"></span>Phần II · Tổng hợp mẫu</div>
+        <h2 class="slide-title display">Chọn trường hợp cơ sở theo <span class="accent">kiểu dữ liệu và câu hỏi</span></h2>
+        <span class="ex-tag">Ví dụ thực tiễn</span>
+        <table class="mini-table" style="max-width: 1060px; margin-top: 8px">
+          <thead><tr><th>Hàm</th><th>Trường hợp cơ sở</th><th>Bước đệ quy</th><th>Phần nhỏ hơn</th></tr></thead>
+          <tbody>
+            <tr><td>cart_total</td><td class="txt">giỏ rỗng → 0</td><td>prices[0] + cart_total(...)</td><td>prices[1:]</td></tr>
+            <tr><td>count_items</td><td class="txt">giỏ rỗng → 0</td><td>1 + count_items(...)</td><td>cart[1:]</td></tr>
+            <tr><td>reverse_code</td><td class="txt">≤ 1 ký tự → chính nó</td><td>reverse_code(...) + code[0]</td><td>code[1:]</td></tr>
+            <tr><td>is_symmetric</td><td class="txt">≤ 1 ký tự → True; hai đầu khác → False</td><td>is_symmetric(...)</td><td>code[1:-1]</td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="max-width: 1060px">Mỗi lát cắt <span class="kw">x[1:]</span> tạo một danh sách mới (đã học ở Session 02): giỏ n món sẽ tạo thêm n danh sách ngắn dần trong lúc chạy.</div>
+      </section>
+
+      <section class="slide" data-title="Lỗi phần II" data-chapter="02">
+        <div class="eyebrow"><span class="dash"></span>Phần II · Lỗi thường gặp</div>
+        <h2 class="slide-title display">Sai ở <span class="accent">cơ sở</span>, ở <span class="accent">lát cắt</span> hoặc ở <span class="accent">thứ tự ghép</span></h2>
+        <div class="risk-grid">
+          <article class="risk"><span class="risk-no">LỖI 01</span><h3>Chọn cơ sở là danh sách 1 phần tử</h3><p><span class="kw">if len(prices) == 1: return prices[0]</span> vẫn ra 870 với giỏ 3 món, nhưng cart_total([]) báo IndexError: list index out of range.</p><span class="mitigation">→ cơ sở là danh sách rỗng</span></article>
+          <article class="risk"><span class="risk-no">LỖI 02</span><h3>Viết prices[1] thay cho prices[1:]</h3><p>Lời gọi sau nhận số 300 thay vì danh sách, đến <span class="kw">prices[0]</span> thì báo TypeError: 'int' object is not subscriptable.</p><span class="mitigation">→ phần còn lại phải cùng kiểu: x[1:]</span></article>
+          <article class="risk"><span class="risk-no">LỖI 03</span><h3>Ghép sai thứ tự khi đảo chuỗi</h3><p><span class="kw">return code[0] + reverse_code(code[1:])</span> trả lại nguyên "DH2026": ký tự đầu vẫn đứng đầu.</p><span class="mitigation">→ ký tự đầu phải ra cuối</span></article>
+        </div>
+      </section>
+
+      <!-- ===== PHẦN 03 · CALL STACK VÀ LỖI ===== -->
+      <section class="slide" data-title="Call stack" data-chapter="03">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần III · Call stack</div>
+            <h2 class="slide-title display">Mỗi lời gọi là <span class="accent">một khung</span> trên call stack</h2>
+            <div class="def"><span class="lbl">Định nghĩa</span><p><b>Call stack</b> là vùng nhớ Python dùng để theo dõi các lời gọi hàm đang dở. Mỗi lời gọi có một <b>khung</b> giữ tham số và biến của nó. Gọi hàm thì đẩy khung lên đỉnh; hàm trả về thì khung trên đỉnh được lấy ra.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · cart_total([120, 300, 450])</span><p>Bốn khung chồng lên nhau: giỏ 3 món, 2 món, 1 món, giỏ rỗng. Khung giỏ rỗng trả 0 trước tiên.</p></div>
+          </div>
+          <div class="diagram-panel"><span class="diagram-tag">Ví dụ thực tiễn · đẩy rồi lấy ra</span><svg class="diagram" data-diagram="stack" viewBox="0 0 420 300"></svg></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Đẩy và trả về" data-chapter="03">
+        <div class="eyebrow"><span class="dash"></span>Phần III · Theo dõi từng lời gọi</div>
+        <h2 class="slide-title display">Đi xuống thì <span class="accent">gọi</span>, đi lên thì <span class="accent">trả về và ghép</span></h2>
+        <span class="ex-tag">Ví dụ thực tiễn · cart_total([120, 300, 450])</span>
+        <table class="mini-table" style="max-width: 1060px; margin-top: 8px">
+          <thead><tr><th>Độ sâu</th><th>Khung</th><th>Đang chờ</th><th>Trả về</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>cart_total([120, 300, 450])</td><td>120 + kết quả độ sâu 2</td><td class="ok">870</td></tr>
+            <tr><td>2</td><td>cart_total([300, 450])</td><td>300 + kết quả độ sâu 3</td><td>750</td></tr>
+            <tr><td>3</td><td>cart_total([450])</td><td>450 + kết quả độ sâu 4</td><td>450</td></tr>
+            <tr><td>4</td><td>cart_total([])</td><td class="txt">không chờ: trường hợp cơ sở</td><td>0</td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="max-width: 1060px">Xem tận mắt: dán hàm vào Python Tutor (pythontutor.com) rồi bấm từng bước, các khung hiện ra và biến mất đúng thứ tự trong bảng.</div>
+      </section>
+
+      <section class="slide" data-title="Bộ nhớ và giới hạn" data-chapter="03">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần III · Bộ nhớ của đệ quy</div>
+            <h2 class="slide-title display">n tầng lời gọi tốn <span class="accent">O(n) bộ nhớ</span></h2>
+            <div class="def"><span class="lbl">Quy tắc</span><p>Đệ quy sâu n tầng giữ cùng lúc n khung trên call stack, nên bộ nhớ phụ là O(n), dù trong hàm không tạo danh sách nào.</p></div>
+            <div class="def"><span class="lbl">Giới hạn độ sâu</span><p>Python chặn call stack ở khoảng 1.000 khung (<span class="kw">sys.getrecursionlimit()</span> trả 1000). Vượt quá thì báo <b>RecursionError</b>.</p></div>
+          </div>
+          <div>
+            <span class="ex-tag">Ví dụ thực tiễn · cart_total</span>
+            <table class="mini-table" style="margin-top: 8px">
+              <thead><tr><th>Số món trong giỏ</th><th>Độ sâu</th><th>Kết quả</th></tr></thead>
+              <tbody><tr><td>3</td><td>4</td><td class="ok">870</td></tr><tr><td>900</td><td>901</td><td class="ok">chạy được</td></tr><tr><td>2.000</td><td>2.001</td><td class="up">RecursionError</td></tr></tbody>
+            </table>
+            <div class="callout">Thông báo thật: <b>RecursionError: maximum recursion depth exceeded</b>. Đo trên CPython 3.13; giới hạn có thể khác theo phiên bản và môi trường.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Ba lỗi kinh điển" data-chapter="03">
+        <div class="eyebrow"><span class="dash"></span>Phần III · Lỗi thường gặp</div>
+        <h2 class="slide-title display">Ba lỗi khiến hàm đệ quy <span class="accent">không dừng hoặc trả None</span></h2>
+        <div class="risk-grid">
+          <article class="risk"><span class="risk-no">LỖI 01</span><h3>Thiếu trường hợp cơ sở</h3><p><span class="kw">return n + total_orders(n - 1)</span> không có <span class="kw">if</span>: n đi qua 0, −1, −2... đến khi call stack đầy.</p><span class="mitigation">→ RecursionError · thêm cơ sở</span></article>
+          <article class="risk"><span class="risk-no">LỖI 02</span><h3>Không tiến về cơ sở</h3><p>Gọi <span class="kw">cart_total(prices)</span> thay vì <span class="kw">cart_total(prices[1:])</span>: giỏ không bao giờ ngắn đi.</p><span class="mitigation">→ RecursionError · đầu vào phải nhỏ đi</span></article>
+          <article class="risk"><span class="risk-no">LỖI 03</span><h3>Quên return ở bước đệ quy</h3><p>Dòng <span class="kw">prices[0] + cart_total(prices[1:])</span> thiếu <span class="kw">return</span>, hàm trả None. Tầng trên báo TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'.</p><span class="mitigation">→ mọi nhánh đều return</span></article>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Gỡ lỗi đệ quy" data-chapter="03">
+        <div class="eyebrow"><span class="dash"></span>Phần III · Quy trình gỡ lỗi</div>
+        <h2 class="slide-title display">Bốn câu hỏi khi hàm đệ quy <span class="accent">báo lỗi</span></h2>
+        <div style="margin-top: 18px"><span class="ex-tag">Ví dụ thực tiễn · cart_total báo lỗi</span></div>
+        <div class="pipeline" style="margin-top: 12px">
+          <article class="pipe-step"><span class="step">CÂU 1</span><h3>Lỗi gì?</h3><p>RecursionError: nghi cơ sở hoặc bước. TypeError với None: nghi thiếu return.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step"><span class="step">CÂU 2</span><h3>Có cơ sở chưa?</h3><p>Giỏ rỗng có trả 0 ngay không?</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step"><span class="step">CÂU 3</span><h3>Đầu vào có nhỏ đi?</h3><p>Lời gọi nhận prices[1:], không phải prices.</p></article>
+          <span class="arrow">→</span>
+          <article class="pipe-step core"><span class="step">CÂU 4</span><h3>Mọi nhánh có return?</h3><p>Chạy lại với giỏ rỗng, 1 món, 3 món.</p></article>
+        </div>
+      </section>
+
+      <!-- ===== PHẦN 04 · CHI PHÍ ===== -->
+      <section class="slide" data-title="Bài toán kệ hàng" data-chapter="04">
+        <div class="code-layout">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần IV · Chi phí của đệ quy</div>
+            <h2 class="slide-title display">Một bước đệ quy <span class="accent">gọi hai lần</span></h2>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · ways(n)</span><p>Xếp thùng dài 1 ô hoặc 2 ô cho kín một kệ dài n ô. Thùng đầu tiên dài 1 ô thì còn n − 1 ô; dài 2 ô thì còn n − 2 ô. Số cách = ways(n − 1) + ways(n − 2). Kệ 1 ô có 1 cách, kệ 2 ô có 2 cách.</p></div>
+            <table class="mini-table">
+              <thead><tr><th>n</th><th>ways(n)</th></tr></thead>
+              <tbody><tr><td>5</td><td>8</td></tr><tr><td>10</td><td>89</td></tr><tr><td>30</td><td>1.346.269</td></tr></tbody>
+            </table>
+          </div>
+          <div class="code-window">
+            <div class="code-head"><span>Ví dụ thực tiễn · ways.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+            <pre><span class="c-key">def</span> ways(n):
+    <span class="c-key">if</span> n &lt;= 2:
+        <span class="c-key">return</span> n
+    <span class="c-key">return</span> ways(n - 1) + ways(n - 2)
+
+print(ways(5))    <span class="c-note"># 8</span></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Cây lời gọi" data-chapter="04">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần IV · Cây lời gọi</div>
+            <h2 class="slide-title display">Cùng một câu hỏi <span class="accent">bị tính lại nhiều lần</span></h2>
+            <div class="def"><span class="lbl">Cây đệ quy</span><p>Vẽ mỗi lời gọi là một nút, nối với các lời gọi nó sinh ra. Số nút là số lời gọi.</p></div>
+            <div class="def ex"><span class="lbl">Ví dụ thực tiễn · ways(5)</span><p>Cây có 9 lời gọi. ways(3) bị tính 2 lần, ways(2) bị tính 3 lần, dù kết quả không đổi.</p></div>
+          </div>
+          <div class="diagram-panel"><span class="diagram-tag">Ví dụ thực tiễn · ways(5) → 9 lời gọi</span><svg class="diagram" data-diagram="tree" viewBox="0 0 420 300"></svg></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Số lời gọi" data-chapter="04">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần IV · Tốc độ tăng</div>
+            <h2 class="slide-title display">Mỗi tầng số lời gọi <span class="accent">gần gấp đôi</span></h2>
+            <div class="def"><span class="lbl">Nhận xét trực quan</span><p>Mỗi lời gọi sinh hai lời gọi con, cây có khoảng n tầng, nên số lời gọi tăng theo cấp số nhân: viết O(2ⁿ). Đây là lớp tăng nhanh hơn mọi lớp đã học ở Session 02.</p></div>
+          </div>
+          <div>
+            <span class="ex-tag">Ví dụ thực tiễn · đếm lời gọi của ways(n)</span>
+            <table class="mini-table" style="margin-top: 8px">
+              <thead><tr><th>n</th><th>Số lời gọi</th></tr></thead>
+              <tbody><tr><td>5</td><td>9</td></tr><tr><td>10</td><td>109</td></tr><tr><td>20</td><td>13.529</td></tr><tr><td>25</td><td>150.049</td></tr><tr><td>30</td><td class="up">1.664.079</td></tr></tbody>
+            </table>
+            <div class="callout">n tăng thêm 5 thì số lời gọi tăng khoảng 11 lần. Đếm bằng biến đếm tăng 1 ở đầu hàm, CPython 3.13.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Cải thiện" data-chapter="04">
+        <div class="eyebrow"><span class="dash"></span>Phần IV · Hai cách cải thiện</div>
+        <h2 class="slide-title display">Nhớ kết quả đã tính, hoặc <span class="accent">viết lại bằng vòng lặp</span></h2>
+        <div class="two-code">
+          <div>
+            <div class="code-window">
+              <div class="code-head"><span>Ví dụ thực tiễn · ways_cached.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+              <pre><span class="c-key">from</span> functools <span class="c-key">import</span> lru_cache
+
+@lru_cache(maxsize=None)
+<span class="c-key">def</span> ways_cached(n):
+    <span class="c-key">if</span> n &lt;= 2:
+        <span class="c-key">return</span> n
+    <span class="c-key">return</span> ways_cached(n - 1) + ways_cached(n - 2)</pre>
+            </div>
+            <span class="count-note ok">ways_cached(25): tính mới 25 lần, 22 lần lấy lại</span>
+          </div>
+          <div>
+            <div class="code-window">
+              <div class="code-head"><span>Ví dụ thực tiễn · ways_loop.py</span><span class="code-dots"><i></i><i></i><i></i></span></div>
+              <pre><span class="c-key">def</span> ways_loop(n):
+    <span class="c-key">if</span> n &lt;= 2:
+        <span class="c-key">return</span> n
+    a, b = 1, 2
+    <span class="c-key">for</span> _ <span class="c-key">in</span> range(n - 2):
+        a, b = b, a + b
+    <span class="c-key">return</span> b</pre>
+            </div>
+            <span class="count-note ok">một vòng n − 2 lượt: O(n) thời gian, O(1) bộ nhớ</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Đo và chọn" data-chapter="04">
+        <div class="content-grid">
+          <div>
+            <div class="eyebrow"><span class="dash"></span>Phần IV · Đo rồi chọn</div>
+            <h2 class="slide-title display">Cùng tính ways(25): <span class="accent">chênh hàng nghìn lần</span></h2>
+            <span class="ex-tag">Ví dụ thực tiễn · timeit, n = 25</span>
+            <table class="mini-table" style="margin-top: 8px">
+              <thead><tr><th>Cách</th><th>Thời gian</th><th>Bộ nhớ phụ</th></tr></thead>
+              <tbody><tr><td>ways (đệ quy)</td><td class="up">10,07 ms</td><td>O(n) khung</td></tr><tr><td>ways_cached</td><td class="ok">0,0036 ms</td><td>O(n) cache + khung</td></tr><tr><td>ways_loop</td><td class="ok">0,0009 ms</td><td>O(1)</td></tr></tbody>
+            </table>
+            <p class="lead" style="margin-top: 12px; font-size: 14px">Đo trên CPython 3.13, máy kiểm thử; mỗi lần đo ways_cached đều xóa bộ nhớ đệm trước. Máy khác cho số khác, tỉ lệ gần như giữ nguyên.</p>
+          </div>
+          <div>
+            <div class="compare">
+              <article class="compare-card"><small>Nên dùng đệ quy</small><strong>Bài tự chia thành bài nhỏ cùng dạng</strong><p>Độ sâu nhỏ, mã ngắn và rõ hơn vòng lặp (đảo chuỗi, chuỗi đối xứng).</p></article>
+              <article class="compare-card hot"><small>Không nên dùng</small><strong>Sâu hàng nghìn tầng hoặc tính lặp</strong><p>Giỏ 2.000 món gặp RecursionError; ways đệ quy tính lại cùng một câu hỏi.</p></article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Lỗi phần IV" data-chapter="04">
+        <div class="eyebrow"><span class="dash"></span>Phần IV · Lỗi thường gặp</div>
+        <h2 class="slide-title display">Hiểu sai <span class="accent">cái giá</span> và <span class="accent">cách chữa</span></h2>
+        <div class="risk-grid">
+          <article class="risk"><span class="risk-no">LỖI 01</span><h3>Thử n nhỏ rồi kết luận đủ nhanh</h3><p>ways(10) chỉ 109 lời gọi nên chạy tức thì; ways(30) đã 1.664.079 lời gọi.</p><span class="mitigation">→ đếm lời gọi với vài n tăng dần</span></article>
+          <article class="risk"><span class="risk-no">LỖI 02</span><h3>Nghĩ lru_cache chữa luôn độ sâu</h3><p>ways_cached(3000) gọi lần đầu vẫn báo RecursionError: bộ nhớ đệm bớt lời gọi lặp, không làm call stack nông đi.</p><span class="mitigation">→ độ sâu lớn: viết lại bằng vòng lặp</span></article>
+          <article class="risk"><span class="risk-no">LỖI 03</span><h3>Đo thời gian trong sandbox web</h3><p>Sandbox chạy Python trong trình duyệt chậm hơn nhiều lần và giới hạn đệ quy khác CPython.</p><span class="mitigation">→ đo bằng timeit trên CPython</span></article>
+        </div>
+      </section>
+
+      <!-- ===== TỔNG KẾT ===== -->
+      <section class="slide" data-title="Bảng tra cứu" data-chapter="END">
+        <div class="eyebrow"><span class="dash"></span>Tổng kết · Bảng tra cứu</div>
+        <h2 class="slide-title display">Cơ sở, bước và chi phí của <span class="accent">từng hàm trong buổi</span></h2>
+        <table class="mini-table tight" style="max-width: 1100px">
+          <thead><tr><th>Hàm</th><th>Trường hợp cơ sở</th><th>Gọi đệ quy với</th><th>Độ sâu</th><th>Số lời gọi</th></tr></thead>
+          <tbody>
+            <tr><td>total_orders(n)</td><td class="txt">n == 0 → 0</td><td>n − 1</td><td>n + 1</td><td>n + 1</td></tr>
+            <tr><td>shelf_arrangements(n)</td><td class="txt">n ≤ 1 → 1</td><td>n − 1</td><td>n</td><td>n</td></tr>
+            <tr><td>cart_total · count_items</td><td class="txt">giỏ rỗng → 0</td><td>x[1:]</td><td>n + 1</td><td>n + 1</td></tr>
+            <tr><td>reverse_code</td><td class="txt">≤ 1 ký tự → chính nó</td><td>code[1:]</td><td>n</td><td>n</td></tr>
+            <tr><td>is_symmetric</td><td class="txt">≤ 1 ký tự → True; khác đầu cuối → False</td><td>code[1:-1]</td><td>≈ n/2</td><td>≈ n/2</td></tr>
+            <tr><td>ways(n)</td><td class="txt">n ≤ 2 → n</td><td>n − 1 và n − 2</td><td>n − 1</td><td class="up">O(2ⁿ)</td></tr>
+            <tr><td>ways_cached · ways_loop</td><td class="txt">như ways</td><td class="txt">nhớ kết quả · vòng lặp</td><td>n − 1 · 1</td><td class="ok">O(n)</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="slide" id="outro" data-title="Tổng kết" data-chapter="END">
+        <div class="outro-mark">f(n)</div>
+        <div class="eyebrow"><span class="dash"></span>Tổng kết Session 04</div>
+        <h2 class="outro-title display">Kiểm tra một hàm đệ quy <span class="accent">bằng bốn câu hỏi</span></h2>
+        <div class="summary-grid" style="width: min(1040px, 100%)">
+          <article class="summary-card"><div class="s-num">01</div><h3>Cơ sở là gì?</h3><p>Trả lời ngay, đúng giá trị, có cả trường hợp rỗng.</p></article>
+          <article class="summary-card"><div class="s-num">02</div><h3>Có nhỏ đi không?</h3><p>Mỗi lời gọi tiến gần cơ sở: n − 1, x[1:], x[1:-1].</p></article>
+          <article class="summary-card"><div class="s-num">03</div><h3>Ghép và return đủ chưa?</h3><p>Tin lời gọi nhỏ hơn, ghép phần hiện tại, mọi nhánh return.</p></article>
+          <article class="summary-card"><div class="s-num">04</div><h3>Tốn bao nhiêu?</h3><p>Độ sâu là bộ nhớ stack; gọi hai lần thì đếm lời gọi, cân nhắc cache hoặc vòng lặp.</p></article>
+        </div>
+      </section>
+    </main>
+    <script>
+      const NS = 'http://www.w3.org/2000/svg';
+      const RED = '#be111c';
+      const GREEN = '#19704a';
+      const $ = (s, root = document) => root.querySelector(s);
+      const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+      const motionOK = () => window.gsap && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const svgEl = (tag, attrs = {}) => {
+        const node = document.createElementNS(NS, tag);
+        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+        return node;
+      };
+      function line(svg, x1, y1, x2, y2, options = {}) {
+        const node = svgEl('line', {
+          x1, y1, x2, y2,
+          stroke: options.stroke || RED,
+          'stroke-width': options.width || 1.5,
+          opacity: options.opacity ?? 0.55,
+          'stroke-dasharray': options.dash || '',
+          class: options.cls || 'p',
+        });
+        svg.appendChild(node);
+        return node;
+      }
+      function path(svg, d, options = {}) {
+        const node = svgEl('path', {
+          d,
+          fill: 'none',
+          stroke: options.stroke || RED,
+          'stroke-width': options.width || 2,
+          opacity: options.opacity ?? 1,
+          'stroke-linecap': 'round',
+          class: options.cls || 'p',
+        });
+        svg.appendChild(node);
+        return node;
+      }
+      function box(svg, x, y, w, h, text, options = {}) {
+        const g = svgEl('g', { class: options.cls ?? 'svg-box n' });
+        g.appendChild(svgEl('rect', {
+          x, y, width: w, height: h,
+          rx: options.rx ?? 10,
+          fill: options.fill || '#fff',
+          stroke: options.stroke || '#ddd4d3',
+          'stroke-width': options.width || 1.4,
+        }));
+        const t = svgEl('text', {
+          x: x + w / 2,
+          y: y + h / 2 + (options.size || 11) / 3,
+          'text-anchor': 'middle',
+          fill: options.text || '#202024',
+          'font-family': options.mono === false ? 'Inter' : 'JetBrains Mono',
+          'font-size': options.size || 11,
+          'font-weight': options.weight || 500,
+        });
+        t.textContent = text;
+        g.appendChild(t);
+        svg.appendChild(g);
+        return g;
+      }
+      function label(svg, x, y, value, options = {}) {
+        const t = svgEl('text', {
+          x, y,
+          'text-anchor': options.anchor || 'middle',
+          fill: options.fill || '#706b70',
+          'font-family': options.mono === false ? 'Inter' : 'JetBrains Mono',
+          'font-size': options.size || 10,
+          'font-weight': options.weight || 500,
+          class: options.cls ?? 'n',
+        });
+        t.textContent = value;
+        svg.appendChild(t);
+        return t;
+      }
+      function packet(svg, points, color = RED, step = 0.65) {
+        const dot = svgEl('circle', { cx: points[0][0], cy: points[0][1], r: 4.5, fill: color, class: 'pk' });
+        svg.appendChild(dot);
+        if (motionOK()) {
+          const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.6 });
+          dot.packetTimeline = tl;
+          points.slice(1).forEach((pt) => tl.to(dot, { attr: { cx: pt[0], cy: pt[1] }, duration: step, ease: 'power1.inOut' }));
+          tl.to(dot, { opacity: 0, duration: 0.15 }).set(dot, { attr: { cx: points[0][0], cy: points[0][1] }, opacity: 1 });
+        }
+        return dot;
+      }
+      // Ô dữ liệu trong một dãy
+      function cells(svg, x, y, labels, options = {}) {
+        const w = options.w || 44, h = options.h || 34, gap = options.gap ?? 6;
+        return labels.map((lb, i) => box(svg, x + i * (w + gap), y, w, h, lb, {
+          size: options.size || 9,
+          fill: options.hit === i ? RED : '#fff',
+          stroke: options.hit === i ? RED : '#ddd4d3',
+          text: options.hit === i ? '#fff' : '#202024',
+          rx: 7,
+        }));
+      }
+
+      const diagrams = {
+        hero(svg) {
+          // Bài toán lớn tách dần thành bài nhỏ hơn cùng dạng
+          const sizes = [[150, 'cart_total(3 món)'], [126, 'cart_total(2 món)'], [102, 'cart_total(1 món)'], [78, 'cart_total([])']];
+          let x = 20;
+          sizes.forEach(([w, t], i) => {
+            box(svg, x, 100, w + 30, 56, t, { size: 12, fill: i === 3 ? RED : '#fff', stroke: i === 3 ? RED : '#ddd4d3', text: i === 3 ? '#fff' : '#202024' });
+            if (i < 3) path(svg, `M ${x + w + 30} 128 L ${x + w + 60} 128`, { width: 1.6, opacity: 0.7 });
+            x += w + 60;
+          });
+          label(svg, 20, 72, 'gọi lại chính nó trên giỏ ngắn hơn', { anchor: 'start', size: 11 });
+          label(svg, 20, 200, 'trả về: 0 → 450 → 750 → 870', { anchor: 'start', size: 11, fill: RED, weight: 600 });
+          packet(svg, [[110, 128], [290, 128], [446, 128], [578, 128]], RED, 0.55);
+        },
+        chain(svg) {
+          const rows = ['total_orders(4) = 4 + total_orders(3)', 'total_orders(3) = 3 + total_orders(2)', 'total_orders(2) = 2 + total_orders(1)', 'total_orders(1) = 1 + total_orders(0)', 'total_orders(0) = 0'];
+          rows.forEach((t, i) => {
+            box(svg, 20 + i * 14, 18 + i * 52, 340, 40, t, { size: 10, fill: i === 4 ? RED : '#fff', stroke: i === 4 ? RED : '#ddd4d3', text: i === 4 ? '#fff' : '#202024' });
+          });
+          label(svg, 400, 286, '0 + 1 + 2 + 3 + 4 = 10', { anchor: 'end', size: 12, fill: RED, weight: 700 });
+          packet(svg, rows.map((_, i) => [30 + i * 14, 38 + i * 52]), RED, 0.5);
+        },
+        headrest(svg) {
+          cells(svg, 30, 50, ['120', '300', '450'], { w: 90, h: 46, gap: 10, size: 13, hit: 0 });
+          label(svg, 75, 36, 'prices[0]', { size: 10, fill: RED, weight: 600 });
+          label(svg, 230, 36, 'prices[1:]', { size: 10, weight: 600 });
+          line(svg, 128, 44, 128, 104, { dash: '4 4', opacity: 0.8 });
+          cells(svg, 130, 140, ['300', '450'], { w: 90, h: 46, gap: 10, size: 13, hit: 0 });
+          cells(svg, 230, 220, ['450'], { w: 90, h: 46, gap: 10, size: 13, hit: 0 });
+          box(svg, 330, 220, 70, 46, '[]', { size: 13, fill: '#f6f1f0' });
+          path(svg, 'M 230 100 C 230 120, 220 125, 220 138', { width: 1.5, opacity: 0.6 });
+          path(svg, 'M 320 190 C 320 205, 280 210, 278 218', { width: 1.5, opacity: 0.6 });
+          label(svg, 30, 290, '120 + (300 + (450 + 0)) = 870', { anchor: 'start', size: 11, fill: RED, weight: 700 });
+        },
+        stack(svg) {
+          const frames = ['cart_total([120, 300, 450])', 'cart_total([300, 450])', 'cart_total([450])', 'cart_total([])'];
+          const rets = ['870', '750', '450', '0'];
+          line(svg, 40, 30, 40, 262, { stroke: '#d6cccb', opacity: 1, width: 2, cls: 'n' });
+          line(svg, 380, 30, 380, 262, { stroke: '#d6cccb', opacity: 1, width: 2, cls: 'n' });
+          line(svg, 40, 262, 380, 262, { stroke: '#d6cccb', opacity: 1, width: 2, cls: 'n' });
+          frames.forEach((f, i) => {
+            const y = 204 - i * 56;
+            box(svg, 54, y, 230, 46, f, { size: 9.5, fill: i === 3 ? RED : '#fff', stroke: i === 3 ? RED : '#ddd4d3', text: i === 3 ? '#fff' : '#202024' });
+            label(svg, 300, y + 28, 'trả ' + rets[i], { anchor: 'start', size: 11, fill: i === 3 ? RED : GREEN, weight: 700 });
+          });
+          label(svg, 210, 290, 'đẩy từ dưới lên, trả về từ trên xuống', { size: 10 });
+          packet(svg, [[300, 227], [300, 171], [300, 115], [300, 59]], GREEN, 0.5);
+        },
+        tree(svg) {
+          // Cây lời gọi ways(5): 9 nút
+          const N = [
+            [5, 210, 28, -1], [4, 120, 98, 0], [3, 300, 98, 0],
+            [3, 70, 168, 1], [2, 170, 168, 1], [2, 255, 168, 2], [1, 345, 168, 2],
+            [2, 35, 238, 3], [1, 105, 238, 3],
+          ];
+          N.forEach(([k, x, y, p]) => { if (p >= 0) line(svg, N[p][1], N[p][2] + 18, x, y - 18, { stroke: '#d6cccb', opacity: 1, width: 2 }); });
+          N.forEach(([k, x, y], i) => {
+            const dup = k === 3 || k === 2;
+            const g = box(svg, x - 34, y - 18, 68, 36, `ways(${k})`, {
+              size: 10, rx: 9,
+              fill: i === 0 ? RED : dup ? '#fbe9e8' : '#fff', stroke: i === 0 ? RED : dup ? '#e9a29d' : '#ddd4d3', text: i === 0 ? '#fff' : '#202024',
+              cls: 'svg-box cell',
+            });
+          });
+          label(svg, 210, 290, 'ô hồng: câu hỏi bị tính lại', { size: 10, fill: RED, weight: 600 });
+        },
+      };
+
+      diagrams.hero($('#hero-svg'));
+      $$('.diagram').forEach((svg) => diagrams[svg.dataset.diagram]?.(svg));
+
+      const slides = $$('.slide');
+      const dots = $('#navdots');
+      $('#totalNum').textContent = String(slides.length).padStart(2, '0');
+      slides.forEach((slide, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.index = index;
+        btn.title = slide.dataset.title || `Slide ${index + 1}`;
+        btn.setAttribute('aria-label', `Đến slide ${index + 1}: ${slide.dataset.title || ''}`);
+        btn.addEventListener('click', () => goTo(index));
+        dots.appendChild(btn);
+      });
+
+      let currentIndex = 0;
+      function goTo(index) {
+        currentIndex = Math.max(0, Math.min(slides.length - 1, index));
+        slides[currentIndex].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+      function setActive(index) {
+        currentIndex = index;
+        $$('.navdots button').forEach((dot, i) => dot.classList.toggle('active', i === index));
+        $('#curNum').textContent = String(index + 1).padStart(2, '0');
+      }
+      setActive(0);
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => { if (entry.isIntersecting) setActive(slides.indexOf(entry.target)); });
+      }, { threshold: 0.55 });
+      slides.forEach((slide) => observer.observe(slide));
+
+      $('#prevBtn').addEventListener('click', () => goTo(currentIndex - 1));
+      $('#nextBtn').addEventListener('click', () => goTo(currentIndex + 1));
+      window.addEventListener('keydown', (event) => {
+        if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); goTo(currentIndex + 1); }
+        if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); goTo(currentIndex - 1); }
+        if (event.key === 'Home') { event.preventDefault(); goTo(0); }
+        if (event.key === 'End') { event.preventDefault(); goTo(slides.length - 1); }
+      });
+      let wheelLock = false;
+      window.addEventListener('wheel', (event) => {
+        if (innerWidth <= 980 || Math.abs(event.deltaY) < 12 || wheelLock) return;
+        event.preventDefault();
+        wheelLock = true;
+        goTo(currentIndex + (event.deltaY > 0 ? 1 : -1));
+        setTimeout(() => (wheelLock = false), 760);
+      }, { passive: false });
+      window.addEventListener('scroll', () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        $('#progress').style.width = `${max > 0 ? (scrollY / max) * 100 : 0}%`;
+      }, { passive: true });
+
+      if (window.gsap && window.ScrollTrigger && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        gsap.registerPlugin(ScrollTrigger);
+        gsap.from('.hero-kicker, .hero-title, .hero-sub, .hero-meta', { opacity: 0, y: 22, stagger: 0.12, duration: 0.7, ease: 'power2.out' });
+        gsap.from('#hero-svg .n', { opacity: 0, scale: 0.85, transformOrigin: 'center', stagger: 0.05, duration: 0.55, delay: 0.35, ease: 'back.out(1.4)' });
+
+        // Hiệu ứng chung cho mọi sơ đồ: nút bật lên, đường vẽ dần, thanh chạy ngang, chấm chạy lại khi vào khung
+        $$('.diagram').forEach((svg) => {
+          const nodes = $$('.n', svg), paths = $$('.p', svg), bars = $$('.bar, .col', svg);
+          const cellsEl = $$('.cell', svg), rise = $$('.rise', svg), pks = $$('.pk', svg);
+          paths.forEach((p) => {
+            const len = p.getTotalLength ? p.getTotalLength() : 400;
+            gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+          });
+          gsap.set(nodes, { opacity: 0, scale: 0.86, transformOrigin: 'center' });
+          gsap.set(bars, { scaleX: 0, transformOrigin: 'left center' });
+          $$('.col', svg).forEach((c) => gsap.set(c, { scaleX: 1, scaleY: 0, transformOrigin: 'center bottom' }));
+          gsap.set(cellsEl, { opacity: 0, scale: 0.6, transformOrigin: 'center' });
+          gsap.set(rise, { scaleY: 0, transformOrigin: 'center bottom' });
+          pks.forEach((d) => d.packetTimeline && d.packetTimeline.pause(0));
+          gsap.set(pks, { opacity: 0 });
+          ScrollTrigger.create({
+            trigger: svg.closest('.slide'),
+            start: 'top 62%',
+            once: true,
+            onEnter: () => {
+              const tl = gsap.timeline();
+              tl.to(nodes, { opacity: 1, scale: 1, stagger: 0.06, duration: 0.45, ease: 'back.out(1.6)' })
+                .to(paths, { strokeDashoffset: 0, stagger: 0.15, duration: 0.9, ease: 'power2.out' }, 0.2)
+                .to($$('.bar', svg), { scaleX: 1, stagger: 0.12, duration: 0.8, ease: 'power3.out' }, 0.25)
+                .to($$('.col', svg), { scaleY: 1, stagger: 0.12, duration: 0.5, ease: 'power2.out' }, 0.3)
+                .to(cellsEl, { opacity: 1, scale: 1, stagger: 0.09, duration: 0.3, ease: 'back.out(1.8)' }, 0.2)
+                .to(rise, { scaleY: 1, duration: 1.4, ease: 'power2.inOut' }, 0.5)
+                .to(pks, { opacity: 1, duration: 0.2 }, '-=0.2')
+                .add(() => pks.forEach((d) => d.packetTimeline && d.packetTimeline.restart()));
+            },
+          });
+        });
+
+        $$('.slide').slice(1).forEach((slide) => {
+          const targets = $$(':scope > .eyebrow, :scope > .slide-title, :scope > .lead, :scope > .agenda-grid, :scope > .pipeline, :scope > .two-code, :scope > .mini-table, :scope > .def, :scope > .risk-grid, :scope > .route-formula, :scope > .filter-stack, :scope > .compare-3, :scope > .callout, :scope > .content-grid, :scope > .code-layout, :scope > .outro-mark, :scope > .outro-title, :scope > .hero-sub, :scope > .summary-grid, :scope > .chip-row', slide);
+          if (!targets.length) return;
+          gsap.from(targets, { scrollTrigger: { trigger: slide, start: 'top 68%', once: true }, opacity: 0, y: 24, stagger: 0.1, duration: 0.65, ease: 'power2.out' });
+        });
+        $$('.rule-row').forEach((row, i) => gsap.from(row, { scrollTrigger: { trigger: row.closest('.slide'), start: 'top 60%', once: true }, opacity: 0, x: -24, delay: 0.3 + i * 0.18, duration: 0.55, ease: 'power2.out' }));
+      }
+    </script>
+  </body>
+</html>
